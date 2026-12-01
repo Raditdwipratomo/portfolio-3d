@@ -5,30 +5,47 @@
  */
 
 const SYNTH_PRESETS = {
-  orbit: {
-    stepMs: 650,
+  lofi: {
+    stepMs: 620,
     chordEverySteps: 4,
-    filterCutoff: 880,
-    padGain: 0.085,
-    bassGain: 0.14,
-    arpGain: 0.055,
+    filterCutoff: 760,
+    padGain: 0.08,
+    bassGain: 0.13,
+    arpGain: 0.045,
     chords: [
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj9
       [164.81, 196.0, 246.94, 293.66], // Em7
       [146.83, 174.61, 220.0, 261.63, 329.63], // Dm9
-      [130.81, 164.81, 196.0, 246.94], // Cmaj7
+      [130.81, 164.81, 196.0, 246.94, 293.66], // Cmaj9
     ],
     bass: [87.31, 82.41, 73.42, 65.41],
-    arpPool: [329.63, 392.0, 440.0, 523.25, 659.25],
-    arpPattern: [0, null, 2, 1, 3, null, 4, 2],
+    arpPool: [329.63, 392.0, 440.0, 523.25, 587.33],
+    arpPattern: [0, null, 2, null, 3, 1, null, 4],
+  },
+  jazz: {
+    stepMs: 560,
+    chordEverySteps: 4,
+    filterCutoff: 840,
+    padGain: 0.085,
+    bassGain: 0.14,
+    arpGain: 0.05,
+    chords: [
+      [146.83, 174.61, 220.0, 261.63, 329.63], // Dm9
+      [196.0, 246.94, 293.66, 329.63, 349.23], // G13
+      [130.81, 164.81, 196.0, 246.94, 293.66], // Cmaj9
+      [220.0, 277.18, 329.63, 392.0], // A7
+    ],
+    bass: [73.42, 98.0, 65.41, 110.0],
+    arpPool: [293.66, 329.63, 392.0, 440.0, 523.25, 587.33],
+    arpPattern: [0, 2, null, 4, 3, null, 5, 1],
   },
   nebula: {
     stepMs: 850,
     chordEverySteps: 4,
     filterCutoff: 680,
-    padGain: 0.095,
-    bassGain: 0.15,
-    arpGain: 0.04,
+    padGain: 0.09,
+    bassGain: 0.14,
+    arpGain: 0.038,
     chords: [
       [130.81, 196.0, 293.66], // Csus2
       [110.0, 164.81, 246.94], // Asus2
@@ -38,23 +55,6 @@ const SYNTH_PRESETS = {
     bass: [65.41, 55.0, 58.27, 49.0],
     arpPool: [261.63, 293.66, 392.0, 440.0, 587.33],
     arpPattern: [0, null, null, 2, null, 3, null, 4],
-  },
-  starlight: {
-    stepMs: 420,
-    chordEverySteps: 8,
-    filterCutoff: 1120,
-    padGain: 0.07,
-    bassGain: 0.12,
-    arpGain: 0.065,
-    chords: [
-      [220.0, 261.63, 329.63, 392.0], // Am7
-      [174.61, 220.0, 261.63, 329.63], // Fmaj7
-      [130.81, 164.81, 196.0, 246.94], // Cmaj7
-      [196.0, 246.94, 293.66, 349.23], // G6/7
-    ],
-    bass: [110.0, 87.31, 65.41, 98.0],
-    arpPool: [329.63, 392.0, 440.0, 523.25, 587.33, 659.25],
-    arpPattern: [0, 2, 3, 5, 4, 2, 1, 3],
   },
 };
 
@@ -156,9 +156,9 @@ export function createSynthPlayer(ctx, destination) {
     activePreset = null;
   };
 
-  const start = (presetKey = "orbit", startSeconds = 0) => {
+  const start = (presetKey = "lofi", startSeconds = 0) => {
     stop();
-    const preset = SYNTH_PRESETS[presetKey] || SYNTH_PRESETS.orbit;
+    const preset = SYNTH_PRESETS[presetKey] || SYNTH_PRESETS.lofi;
     activePreset = preset;
     stepIndex = Math.max(0, Math.floor((startSeconds * 1000) / preset.stepMs));
 

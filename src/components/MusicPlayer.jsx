@@ -247,11 +247,12 @@ const MusicPlayer = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [awaitingUnlock, setAwaitingUnlock] = useState(false);
   const [isLooping, setIsLooping] = useState(true);
-  const [volume, setVolume] = useState(0.65);
+  const [volume, setVolume] = useState(0.42);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(favoriteTracks[0]?.duration ?? 96);
+  const [duration, setDuration] = useState(favoriteTracks[0]?.duration ?? 0);
   const [eqBars, setEqBars] = useState(DEFAULT_BARS);
   const [showQueue, setShowQueue] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -263,10 +264,14 @@ const MusicPlayer = () => {
   const masterGainRef = useRef(null);
   const analyserRef = useRef(null);
   const synthRef = useRef(null);
-  const mediaSourceConnectedRef = useRef(false);
   const loadedAudioIdRef = useRef(null);
+  const playRequestIdRef = useRef(0);
   const synthElapsedRef = useRef(0);
   const uploadedUrlsRef = useRef(new Set());
+  const volumeRef = useRef(0.42);
+  const isMutedRef = useRef(false);
+  const userPausedRef = useRef(false);
+  const awaitingAutoStartRef = useRef(true);
 
   const currentTrack = tracks[activeIndex] ?? tracks[0];
   const isSynthTrack = Boolean(currentTrack && !currentTrack.src);
@@ -283,7 +288,7 @@ const MusicPlayer = () => {
       analyser.fftSize = 64;
       analyser.smoothingTimeConstant = 0.78;
 
-      masterGain.gain.value = isMuted ? 0 : volume;
+      masterGain.gain.value = isMutedRef.current ? 0 : volumeRef.current;
       masterGain.connect(analyser);
       analyser.connect(ctx.destination);
 
@@ -293,23 +298,18 @@ const MusicPlayer = () => {
       synthRef.current = createSynthPlayer(ctx, masterGain);
     }
 
-    if (audioRef.current && !mediaSourceConnectedRef.current) {
+    if (audioCtxRef.current.state === "suspended") {
       try {
-        const source = audioCtxRef.current.createMediaElementSource(audioRef.current);
-        source.connect(masterGainRef.current);
-        mediaSourceConnectedRef.current = true;
+        await audioCtxRef.current.resume();
       } catch {
-        // Fallback: native <audio> plays directly if MediaElementSource cannot attach
+        // Browser blocked resume prior to user gesture
       }
     }
-
-    if (audioCtxRef.current.state === "suspended") {
-      await audioCtxRef.current.resume();
-    }
     return audioCtxRef.current;
-  }, [isMuted, volume]);
+  }, []);
 
   const stopAllSources = useCallback(() => {
+    playRequestIdRef.current += 1;
     synthRef.current?.stop();
     if (audioRef.current) {
       audioRef.current.pause();
@@ -317,13 +317,20 @@ const MusicPlayer = () => {
   }, []);
 
   const startTrack = useCallback(
-    async (track, offsetSeconds = 0) => {
+    async (track, offsetSeconds = 0, { isAutoplay = false } = {}) => {
       if (!track) return;
       setErrorMsg("");
 
-      await ensureAudioGraph();
+      const reqId = ++playRequestIdRef.current;
 
       if (!track.src) {
+        const ctx = await ensureAudioGraph();
+        if (playRequestIdRef.current !== reqId) return;
+        if (isAutoplay && ctx && ctx.state !== "running") {
+          awaitingAutoStartRef.current = true;
+          setAwaitingUnlock(true);
+          return;
+        }
         if (audioRef.current) {
           audioRef.current.pause();
         }
@@ -340,27 +347,33 @@ const MusicPlayer = () => {
       if (loadedAudioIdRef.current !== track.id) {
         loadedAudioIdRef.current = track.id;
         audio.src = track.src;
-        audio.load();
       }
-      if (offsetSeconds > 0 || loadedAudioIdRef.current === track.id) {
+      if (offsetSeconds > 0) {
         audio.currentTime = offsetSeconds;
       }
-
-      if (!mediaSourceConnectedRef.current) {
-        audio.volume = isMuted ? 0 : volume;
-      }
+      audio.volume = isMutedRef.current ? 0 : volumeRef.current;
 
       try {
         await audio.play();
+        if (playRequestIdRef.current !== reqId) return;
+        awaitingAutoStartRef.current = false;
+        setAwaitingUnlock(false);
         setIsPlaying(true);
       } catch (err) {
-        if (err?.name !== "AbortError") {
+        if (playRequestIdRef.current !== reqId) return;
+        if (err?.name === "NotAllowedError" && isAutoplay) {
+          awaitingAutoStartRef.current = true;
+          setAwaitingUnlock(true);
+          setIsPlaying(false);
+        } else if (err?.name === "AbortError") {
+          setIsPlaying(!audio.paused);
+        } else {
           setIsPlaying(false);
           setErrorMsg("Unable to play audio file.");
         }
       }
     },
-    [ensureAudioGraph, isMuted, volume]
+    [ensureAudioGraph]
   );
 
   const handleSelectTrack = useCallback(
@@ -374,6 +387,9 @@ const MusicPlayer = () => {
       setErrorMsg("");
 
       if (autoPlay) {
+        userPausedRef.current = false;
+        awaitingAutoStartRef.current = false;
+        setAwaitingUnlock(false);
         void startTrack(target, 0);
       } else {
         stopAllSources();
@@ -385,11 +401,16 @@ const MusicPlayer = () => {
 
   const handlePlayPause = useCallback(() => {
     if (!currentTrack) return;
+    awaitingAutoStartRef.current = false;
+    setAwaitingUnlock(false);
+
     if (isPlaying) {
+      userPausedRef.current = true;
       stopAllSources();
       setIsPlaying(false);
       return;
     }
+    userPausedRef.current = false;
     void startTrack(currentTrack, currentTime);
   }, [currentTime, currentTrack, isPlaying, startTrack, stopAllSources]);
 
@@ -428,7 +449,7 @@ const MusicPlayer = () => {
     if (masterGainRef.current && audioCtxRef.current) {
       masterGainRef.current.gain.setTargetAtTime(effective, audioCtxRef.current.currentTime, 0.03);
     }
-    if (audioRef.current && !mediaSourceConnectedRef.current) {
+    if (audioRef.current) {
       audioRef.current.volume = effective;
     }
   }, []);
@@ -436,6 +457,8 @@ const MusicPlayer = () => {
   const handleVolumeChange = (nextVol) => {
     const clamped = Math.min(1, Math.max(0, nextVol));
     const nextMuted = clamped === 0;
+    volumeRef.current = clamped;
+    isMutedRef.current = nextMuted;
     setVolume(clamped);
     setIsMuted(nextMuted);
     applyVolume(clamped, nextMuted);
@@ -443,6 +466,7 @@ const MusicPlayer = () => {
 
   const handleToggleMute = () => {
     const nextMuted = !isMuted;
+    isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
     applyVolume(volume, nextMuted);
   };
@@ -536,7 +560,7 @@ const MusicPlayer = () => {
       : null;
 
     const sampleEq = (timestamp) => {
-      if (analyserRef.current && buffer) {
+      if (isSynthTrack && analyserRef.current && buffer) {
         analyserRef.current.getByteFrequencyData(buffer);
         const nextBars = [1, 3, 6, 10].map((bin, i) => {
           const val = (buffer[bin] ?? 0) / 255;
@@ -544,13 +568,26 @@ const MusicPlayer = () => {
           return val > 0.04 ? Math.min(1, val * 1.25) : fallbackWave;
         });
         setEqBars(nextBars);
+      } else {
+        const nextBars = [0, 1, 2, 3].map((i) =>
+          Math.min(
+            0.96,
+            Math.max(
+              0.24,
+              0.48 +
+                0.28 * Math.sin(timestamp / (210 + i * 50) + i * 1.35) +
+                0.16 * Math.cos(timestamp / 145 + i * 2.1)
+            )
+          )
+        );
+        setEqBars(nextBars);
       }
       rafId = requestAnimationFrame(sampleEq);
     };
 
     rafId = requestAnimationFrame(sampleEq);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying]);
+  }, [isPlaying, isSynthTrack]);
 
   useEffect(() => {
     if (!isExpanded) return undefined;
@@ -573,12 +610,61 @@ const MusicPlayer = () => {
   }, [isExpanded]);
 
   useEffect(() => {
+    let cancelled = false;
+    const tryImmediateAutoplay = async () => {
+      if (cancelled || userPausedRef.current || !awaitingAutoStartRef.current) return;
+      if (audioRef.current && !audioRef.current.paused) {
+        awaitingAutoStartRef.current = false;
+        setAwaitingUnlock(false);
+        setIsPlaying(true);
+        return;
+      }
+      await startTrack(favoriteTracks[0], 0, { isAutoplay: true });
+    };
+
+    void tryImmediateAutoplay();
+    return () => {
+      cancelled = true;
+    };
+  }, [startTrack]);
+
+  useEffect(() => {
+    if (!awaitingUnlock) return undefined;
+
+    const handleUnlock = (e) => {
+      if (userPausedRef.current) {
+        awaitingAutoStartRef.current = false;
+        setAwaitingUnlock(false);
+        return;
+      }
+      if (wrapperRef.current?.contains(e.target)) return;
+
+      awaitingAutoStartRef.current = false;
+      setAwaitingUnlock(false);
+      void startTrack(currentTrack, currentTrack?.src ? audioRef.current?.currentTime ?? 0 : synthElapsedRef.current);
+    };
+
+    window.addEventListener("pointerdown", handleUnlock);
+    window.addEventListener("keydown", handleUnlock);
+    window.addEventListener("touchstart", handleUnlock, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", handleUnlock);
+      window.removeEventListener("keydown", handleUnlock);
+      window.removeEventListener("touchstart", handleUnlock);
+    };
+  }, [awaitingUnlock, currentTrack, startTrack]);
+
+  useEffect(() => {
     const urls = uploadedUrlsRef.current;
     return () => {
       synthRef.current?.dispose();
+      synthRef.current = null;
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
         void audioCtxRef.current.close();
       }
+      audioCtxRef.current = null;
+      masterGainRef.current = null;
+      analyserRef.current = null;
       for (const url of urls) {
         URL.revokeObjectURL(url);
       }
@@ -598,6 +684,10 @@ const MusicPlayer = () => {
         onLoadedMetadata={(e) => {
           const dur = e.currentTarget.duration;
           if (Number.isFinite(dur) && dur > 0) setDuration(dur);
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => {
+          if (!isSynthTrack) setIsPlaying(false);
         }}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onEnded={() => {
@@ -642,12 +732,16 @@ const MusicPlayer = () => {
               className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group"
             >
               <MiniVinylIcon isPlaying={isPlaying} accent={activeAccent} />
-              <div className="min-w-0 max-w-[8rem] sm:max-w-[10rem]">
+              <div className="min-w-0 max-w-[8rem] sm:max-w-[10.5rem]">
                 <p className="text-xs font-medium text-neutral-100 truncate group-hover:text-white transition-colors">
                   {currentTrack?.title}
                 </p>
                 <p className="text-[11px] text-neutral-400 truncate">
-                  {isPlaying ? currentTrack?.artist : "Play music"}
+                  {isPlaying
+                    ? currentTrack?.artist
+                    : awaitingUnlock
+                      ? "Click anywhere to play"
+                      : "Play music"}
                 </p>
               </div>
               {isPlaying && <AudioBars bars={eqBars} isPlaying={isPlaying} />}
@@ -679,10 +773,10 @@ const MusicPlayer = () => {
         ) : (
           <motion.div
             key="expanded-deck"
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             role="region"
             aria-label="Turntable music player"
             className="w-[calc(100vw-2rem)] max-w-[308px] rounded-2xl border border-white/12 bg-[#12131a]/96 backdrop-blur-2xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] p-3.5 text-neutral-100"

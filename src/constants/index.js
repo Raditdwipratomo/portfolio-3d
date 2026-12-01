@@ -388,39 +388,36 @@ export const certificates = [
 ];
 
 /**
- * Portfolio Music Player playlist.
- * Drop your own .mp3/.wav/.ogg tracks inside `public/music/` and add entries below:
- * {
- *   id: "favorite-track",
- *   title: "Song Title",
- *   artist: "Artist Name",
- *   src: "/music/your-file.mp3",
- *   accent: "#7a57db",
- * }
+ * Portfolio Music Player playlist (CC0 1.0 Public Domain via Open Lo-Fi).
+ * Add or replace .mp3/.wav/.ogg files inside `public/music/` and update below.
  */
 export const favoriteTracks = [
   {
-    id: "orbit-lofi",
-    title: "Midnight Orbit",
-    artist: "Space Lo-Fi Synth",
-    synthPreset: "orbit",
-    duration: 96,
+    id: "2-am-debug-loop",
+    title: "2 AM Debug Loop",
+    artist: "Lo-Fi · Chill Coding",
+    src: "/music/2-am-debug-loop.mp3",
     accent: "#7a57db",
   },
   {
-    id: "nebula-drift",
-    title: "Nebula Drift",
-    artist: "Deep Cosmic Pad",
-    synthPreset: "nebula",
-    duration: 96,
+    id: "candlelit-at-70-bpm",
+    title: "Candlelit at 70 BPM",
+    artist: "Jazz Lounge · Piano",
+    src: "/music/candlelit-at-70-bpm.mp3",
+    accent: "#d6995c",
+  },
+  {
+    id: "saxophone-in-the-rain",
+    title: "Saxophone in the Rain",
+    artist: "Late Night Jazz",
+    src: "/music/saxophone-in-the-rain.mp3",
     accent: "#33c2cc",
   },
   {
-    id: "starlight-arp",
-    title: "Starlight Focus",
-    artist: "Soft Ambient Arp",
-    synthPreset: "starlight",
-    duration: 96,
+    id: "dusk-between-stoops",
+    title: "Dusk Between Stoops",
+    artist: "Chillhop · Cozy Beats",
+    src: "/music/dusk-between-stoops.mp3",
     accent: "#ca2f8c",
   },
 ];
