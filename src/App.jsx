@@ -3,22 +3,27 @@ import Navbar from "./section/Navbar";
 import About from "./section/About";
 import Projects from "./section/Projects";
 import Experiences from "./section/Experiences";
-import Testimonial from "./section/Testimonial";
+import Credentials from "./section/Credentials";
 import Contact from "./section/Contact";
 import Footer from "./section/Footer";
+import MusicPlayer from "./components/MusicPlayer";
 
 const App = () => {
   return (
-    <div className="container mx-auto max-w-7xl overflow-x-hidden">
+    <div className="w-full overflow-x-clip">
       <Navbar />
       <Hero />
-      <About />
-      <Projects />
-      <Experiences />
-      <Testimonial />
-      <Contact />
-      <Footer />
+      <div className="container mx-auto max-w-7xl">
+        <About />
+        <Projects />
+        <Experiences />
+        <Credentials />
+        <Contact />
+        <Footer />
+      </div>
+      <MusicPlayer />
     </div>
   );
 };
+
 export default App;

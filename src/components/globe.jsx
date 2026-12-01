@@ -23,16 +23,15 @@ const GLOBE_CONFIG = {
   markerColor: [251 / 255, 100 / 255, 21 / 255],
   glowColor: [1, 1, 1],
   markers: [
-    { location: [14.5995, 120.9842], size: 0.03 },
-    { location: [19.076, 72.8777], size: 0.1 },
-    { location: [23.8103, 90.4125], size: 0.05 },
-    { location: [30.0444, 31.2357], size: 0.07 },
-    { location: [39.9042, 116.4074], size: 0.08 },
-    { location: [-23.5505, -46.6333], size: 0.1 },
-    { location: [19.4326, -99.1332], size: 0.1 },
-    { location: [40.7128, -74.006], size: 0.1 },
-    { location: [34.6937, 135.5022], size: 0.05 },
-    { location: [41.0082, 28.9784], size: 0.06 },
+    { location: [-6.2088, 106.8456], size: 0.12 },
+    { location: [1.3521, 103.8198], size: 0.05 },
+    { location: [35.6762, 139.6503], size: 0.06 },
+    { location: [37.5665, 126.978], size: 0.05 },
+    { location: [19.076, 72.8777], size: 0.06 },
+    { location: [51.5072, -0.1276], size: 0.07 },
+    { location: [40.7128, -74.006], size: 0.08 },
+    { location: [37.7749, -122.4194], size: 0.07 },
+    { location: [-33.8688, 151.2093], size: 0.06 },
   ],
 };
 
@@ -68,7 +67,7 @@ export function Globe({ className, config = GLOBE_CONFIG }) {
   useEffect(() => {
     const onResize = () => {
       if (canvasRef.current) {
-        widthRef.current = canvasRef.current.offsetWidth;
+        widthRef.current = canvasRef.current.offsetWidth || 480;
       }
     };
 
@@ -87,8 +86,14 @@ export function Globe({ className, config = GLOBE_CONFIG }) {
       },
     });
 
-    setTimeout(() => (canvasRef.current.style.opacity = "1"), 0);
+    const fadeTimer = setTimeout(() => {
+      if (canvasRef.current) {
+        canvasRef.current.style.opacity = "1";
+      }
+    }, 0);
+
     return () => {
+      clearTimeout(fadeTimer);
       globe.destroy();
       window.removeEventListener("resize", onResize);
     };
@@ -99,9 +104,7 @@ export function Globe({ className, config = GLOBE_CONFIG }) {
       className={twMerge("mx-auto aspect-square w-full max-w-150", className)}
     >
       <canvas
-        className={twMerge(
-          "size-[30rem] opacity-0 transition-opacity duration-500 contain-[layout_paint_size]",
-        )}
+        className="size-[30rem] opacity-0 transition-opacity duration-500 contain-[layout_paint_size]"
         ref={canvasRef}
         onPointerDown={(e) => {
           pointerInteracting.current = e.clientX;

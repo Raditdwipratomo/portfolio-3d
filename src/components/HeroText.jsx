@@ -1,7 +1,5 @@
-import { useFrame } from "@react-three/fiber";
 import { FlipWords } from "./FlipWords";
 import { motion } from "motion/react";
-import { easing } from "maath";
 
 const HeroText = () => {
   const words = ["Secure", "Modern", "Scalable"];
@@ -20,7 +18,7 @@ const HeroText = () => {
           animate="visible"
           transition={{ delay: 1 }}
         >
-          Hi I'm Radit
+          Hi I&apos;m Radit
         </motion.h1>
         <div className="flex flex-col items-start">
           <motion.p
@@ -41,7 +39,7 @@ const HeroText = () => {
           >
             <FlipWords
               words={words}
-              className={"font-black text-white, text-8xl"}
+              className="font-black text-white text-8xl"
             />
           </motion.div>
           <motion.p
@@ -64,7 +62,7 @@ const HeroText = () => {
           animate="visible"
           transition={{ delay: 1 }}
         >
-          Hi, I'm Radit
+          Hi, I&apos;m Radit
         </motion.p>
         <div>
           <motion.p
@@ -84,7 +82,7 @@ const HeroText = () => {
           >
             <FlipWords
               words={words}
-              className={"font-bold text-white, text-7xl"}
+              className="font-bold text-white text-7xl"
             />
           </motion.div>
           <motion.p
@@ -101,6 +99,5 @@ const HeroText = () => {
     </div>
   );
 };
-
 
 export default HeroText;

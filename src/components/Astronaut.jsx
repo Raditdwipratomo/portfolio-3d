@@ -1,29 +1,33 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useGLTF, useAnimations } from "@react-three/drei";
 import { useMotionValue, useSpring } from "motion/react";
 import { useFrame } from "@react-three/fiber";
 
-export function Astronaut(props) {
-  const group = useRef();
+export function Astronaut({ scale = 0.3, position = [1.3, -1, 0], ...props }) {
+  const group = useRef(null);
   const { nodes, materials, animations } = useGLTF(
     "/models/tenhun_falling_spaceman_fanart.glb",
   );
   const { actions } = useAnimations(animations, group);
+
   useEffect(() => {
     if (animations.length > 0) {
       actions[animations[0].name]?.play();
     }
-  }, [animations, group]);
+  }, [animations, actions]);
 
+  const targetY = position[1] ?? -1;
   const yPosition = useMotionValue(5);
   const ySpring = useSpring(yPosition, { damping: 30 });
 
   useEffect(() => {
-    ySpring.set(-1);
-  }, [ySpring]);
+    ySpring.set(targetY);
+  }, [ySpring, targetY]);
 
   useFrame(() => {
-    group.current.position.y = ySpring.get();
+    if (group.current) {
+      group.current.position.y = ySpring.get();
+    }
   });
 
   return (
@@ -32,8 +36,8 @@ export function Astronaut(props) {
       {...props}
       dispose={null}
       rotation={[-Math.PI / 2, -0.2, 2.2]}
-      scale={props.scale || 0.3}
-      position={props.position || [1.3, -1, 0]}
+      scale={scale}
+      position={position}
     >
       <group name="Sketchfab_Scene">
         <group name="Sketchfab_model">

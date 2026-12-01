@@ -7,14 +7,18 @@ const ParallaxBackground = () => {
   const planetX = useTransform(x, [0, 0.5], ["0%", "-20%"]);
   const mountain2Y = useTransform(x, [0, 0.5], ["0%", "30%"]);
   const mountain1Y = useTransform(x, [0, 0.5], ["0%", "0%"]);
+
   return (
-    <section className="absolute inset-0 bg-black/40 overflow-y-hidden overflow-x-hidden">
-      <div className="relative h-screen overflow-y-hidden">
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 bg-black/40 overflow-hidden"
+    >
+      <div className="relative h-screen overflow-hidden">
         {/* Background Sky */}
         <div
-          className="absolute inset-0 w-full h-screen w-[100%] -z-50"
+          className="absolute inset-0 w-full h-screen -z-50"
           style={{
-            backgroundImage: "url(/assets/sky.jpg",
+            backgroundImage: "url(/assets/sky.jpg)",
             backgroundPosition: "bottom",
             backgroundSize: "cover",
           }}
@@ -23,7 +27,7 @@ const ParallaxBackground = () => {
         <motion.div
           className="absolute inset-0 -z-40"
           style={{
-            backgroundImage: "url(/assets/mountain-3.png",
+            backgroundImage: "url(/assets/mountain-3.png)",
             backgroundPosition: "bottom",
             backgroundSize: "cover",
             y: mountain3Y,
@@ -33,7 +37,7 @@ const ParallaxBackground = () => {
         <motion.div
           className="absolute inset-0 -z-30"
           style={{
-            backgroundImage: "url(/assets/planets.png",
+            backgroundImage: "url(/assets/planets.png)",
             backgroundPosition: "bottom",
             backgroundSize: "cover",
             x: planetX,
@@ -43,7 +47,7 @@ const ParallaxBackground = () => {
         <motion.div
           className="absolute inset-0 -z-20"
           style={{
-            backgroundImage: "url(/assets/mountain-2.png",
+            backgroundImage: "url(/assets/mountain-2.png)",
             backgroundPosition: "bottom",
             backgroundSize: "cover",
             y: mountain2Y,
@@ -53,14 +57,15 @@ const ParallaxBackground = () => {
         <motion.div
           className="absolute inset-0 -z-10"
           style={{
-            backgroundImage: "url(/assets/mountain-1.png",
+            backgroundImage: "url(/assets/mountain-1.png)",
             backgroundPosition: "bottom",
             backgroundSize: "cover",
             y: mountain1Y,
           }}
         />
       </div>
-    </section>
+    </div>
   );
 };
+
 export default ParallaxBackground;

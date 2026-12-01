@@ -1,5 +1,5 @@
 import { Timeline } from "../components/Timeline";
-import { experiences } from "../contants";
+import { experiences } from "../constants";
 
 const Experiences = () => {
   return (
@@ -8,4 +8,5 @@ const Experiences = () => {
     </div>
   );
 };
+
 export default Experiences;

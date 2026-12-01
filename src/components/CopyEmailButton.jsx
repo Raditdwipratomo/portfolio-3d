@@ -1,20 +1,34 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 const CopyEmailButton = () => {
   const [copied, setCopied] = useState(false);
+  const timeoutRef = useRef(null);
 
   const email = "raditdwi478@gmail.com";
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(email);
-    setCopied(true);
 
-    setTimeout(() => {
-      setCopied(false);
-    }, 2000);
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  const copyToClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeoutRef.current = setTimeout(() => {
+        setCopied(false);
+      }, 2000);
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
   };
+
   return (
     <motion.button
+      type="button"
       onClick={copyToClipboard}
       className="relative px-1 py-4 text-sm text-center rounded-full font-extralight bg-primary w-[12rem] cursor-pointer overflow-hidden"
       whileHover={{ y: -5 }}
@@ -28,10 +42,10 @@ const CopyEmailButton = () => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.8, ease: "easeInOut" }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
           >
-            <img src="assets/copy-done.svg" className="w-5" />
-            Email has Copied
+            <img src="/assets/copy-done.svg" className="w-5" alt="copied icon" />
+            Email Copied
           </motion.p>
         ) : (
           <motion.p
@@ -42,7 +56,7 @@ const CopyEmailButton = () => {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.1, ease: "easeInOut" }}
           >
-            <img src="assets/copy.svg" className="w-5" alt="copy icon" />
+            <img src="/assets/copy.svg" className="w-5" alt="copy icon" />
             Copy Email Address
           </motion.p>
         )}
@@ -50,4 +64,5 @@ const CopyEmailButton = () => {
     </motion.button>
   );
 };
+
 export default CopyEmailButton;
